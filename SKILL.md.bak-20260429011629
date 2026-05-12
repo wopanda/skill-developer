@@ -1,0 +1,233 @@
+---
+name: skill-developer
+version: 1.1.0
+description: "当用户说'帮我开发一个 skill'、'把这个做成 skill'、'用 skills 开发流程'、'开发 skill 流程走一遍'时使用。这是 skills 开发主链的统一入口和总控 orchestrator，负责判断当前阶段、选择路径、协调所有子 skill 完成完整交付。"
+---
+
+# Skill Developer
+
+Skills 开发主链的统一入口。
+
+用户只需要说清楚"想做什么"，这个 skill 负责判断当前阶段，协调所有子 skill，带着用户从想法走到可交付的 skill 产品。
+
+## 核心原则
+
+- **用户不需要知道流程细节**，只需要说需求
+- **渐进式披露**：每次只做当前阶段的事，完成后再进入下一阶段
+- **子 skill 各司其职**：总控判断阶段，子 skill 负责专项执行
+- **先参考，再自研**：没查过市场有没有现成的，不进入开发
+- **先定义，再开发**：没有清晰 spec 就不进入 build
+- **复杂开发任务优先采用「单回合连续推进」**：先列阶段，再在同一回合里连续执行；每个阶段做最小验证，非必要不频繁打断，最后整块汇报
+
+## 执行规范补充：单回合连续推进
+
+当用户明确进入“开发 Skill 的阶段”，且任务边界已经比较清楚时，默认不要每做一步就打断式汇报，而是优先采用：
+
+1. **先定边界**：这轮要交付什么、先不做什么、验收口径是什么
+2. **再列轻量清单**：结构核查 → 实现 → 验证 → 修复 → 整理交付
+3. **连续推进**：在同一工作回合内按顺序推进
+4. **每阶段最小验证**：不等全部做完再赌结果，做到一段就验一段
+5. **最后整块汇报**：默认按“已做改动 / 验证依据 / 风险或未完成项 / 下一步建议”输出
+
+### 什么时候优先用这条规范
+
+- 用户给出的需求已经很完整
+- 数据源 / 文件结构 / 验收场景比较明确
+- 中间不需要频繁人工拍板
+- 任务更像工程执行，而不是探索式讨论
+
+### 什么时候不要硬套这条规范
+
+- 高风险、不可逆、对外动作尚未确认
+- 缺少关键输入，无法连续推进
+- 用户明确要求边做边同步
+- 中途出现重大分叉，需要及时拍板
+
+## 何时使用
+
+### 触发场景
+- 帮我开发一个 skill
+- 把这个做成 skill
+- 用 skills 开发流程走一遍
+- 我想做个 skill 来处理 XX
+- 这值不值得做成 skill
+- 把这个 prompt / workflow / 脚本封装成 skill
+- 帮我把这个 skill 从头到尾做好
+
+### 不触发场景
+- 只是改一段已有 skill 的代码（→ `development-superpowers`）
+- 只是优化 skill 的 description / trigger（→ `skill-creator`）
+- 只是上传仓库（→ `repo-publisher`）
+- 只是安全检查（→ `skill-vetter`）
+- 只是整理产品化文档（→ `skill-productizer`）
+
+## 完整主链（7 阶段）
+
+### 阶段 0：Marketplace Reference（先查）
+**目的**：避免闭门造车。先查 clawhub 有没有现成 skill 可复用、二开或参考。
+
+**动作**：
+1. `clawhub search {关键词}` 搜相似 skill
+2. 分析找到的 skill，提取可借鉴机制
+3. 决定：复用 / 二开 / 自研
+
+**产出**：参考 skill 清单 + 可借机制摘要（或"未找到相关 skill"结论）
+
+---
+
+### 阶段 A：前置定义
+**调用**：`idea-to-spec`
+
+**目的**：判断值不值得做，把模糊想法变成清晰 spec。
+
+**动作**：
+1. 判断是否值得做成 skill（Demand Intake）
+2. **识别输入类型**：
+   - 直接 skill 需求 → 继续走 spec
+   - 经验型输入（业务经验、方法论、复盘）→ **先走阶段 A.5**
+3. 产出 `skill-intake.md` + `skill-spec.md`
+
+**阶段 A.5：Knowledge / Essence Distillation（按需）**
+
+> 仅当输入是业务经验、方法论、高质量对话、风格样本时触发。
+
+**目的**：经验型材料不应直接 Skills 化，先整理成知识页 / 精华页，再判断是否进 Skill Spec。
+
+**动作**：
+1. 把原材料整理为知识页（核心命题、判断标准、案例）
+2. 判断是否已具备足够清晰的边界，可以进入 Skill Spec
+3. 是 → 继续阶段 A 的 spec 定义；否 → 暂停，沉淀更多材料
+
+---
+
+### 阶段 B：开发实现
+**调用**：`development-superpowers`（+ 重链时调用 `skill-creator`）
+
+**目的**：把 spec 变成可运行的 skill。
+
+**动作**：
+1. 搭建标准目录结构（SKILL.md + scripts/ + references/）
+2. 实现核心逻辑
+3. Sandbox Test（试跑 3-5 个测试用例）
+4. Static Assessment（目录结构、文档完整性检查）
+
+**重链额外步骤**（触发条件复杂 / 质量要求高时）：
+- 调用 `skill-creator` 做 benchmark 和 description 优化
+
+---
+
+### 阶段 C：安全检查（按需）
+**调用**：`skill-vetter`
+
+**触发条件**：skill 有文件读写、网络请求、外部依赖、运行脚本时。
+
+**动作**：完整安全检查，产出 `security-vetting-report.md`
+
+**风险等级处理**：
+- 🟢 LOW → 直接继续
+- 🟡 MEDIUM → 告知用户，可继续
+- 🔴 HIGH → 必须用户确认
+- ⛔ EXTREME → 停止
+
+---
+
+### 阶段 D：质量门
+**目的**：判断 skill 是否真的成熟到能进入产品化 / 共享层。
+
+**检查项**：
+- 核心功能测试通过
+- 错误处理正常
+- SKILL.md description 清晰、边界明确
+- 触发条件不会误触发或漏触发
+- 不值得做 → 打回，说明原因
+
+**产出**：通过 / 打回 / 待补项说明
+
+---
+
+### 阶段 E：产品化
+**调用**：`skill-productizer`
+
+**目的**：把"能用草案"整理成"别人第一次也能用"的版本。
+
+**动作**：
+1. 补充 README（reader-facing）
+2. 补充 first-success-path（5分钟能跑通的最短路径）
+3. 补充 examples（3-5 个典型场景）
+4. 完成 productize-checklist
+
+---
+
+### 阶段 F：发布（按需）
+**调用**：`repo-publisher`
+
+**触发条件**：用户明确说要发布到 Gitee / GitHub。
+
+**发布前必须确认**：仓库名、public/private、Gitee/GitHub/双发
+
+---
+
+### 阶段 G：Feedback Loop
+**目的**：让 skill 不停留在"发布即结束"，把真实使用中的问题沉淀回来。
+
+**动作**：
+1. 记录真实使用中发现的问题、边界偏差、改进建议
+2. 产出 `feedback-log.md`
+3. 评估是否需要版本升级，形成 improvement-backlog
+
+---
+
+## 默认工作流（轻链）
+
+```
+用户说需求
+  ↓
+【阶段0】clawhub search → 参考清单
+  ↓
+【阶段A】idea-to-spec → skill-intake.md + skill-spec.md
+  ↓（经验型输入时，先走 A.5 知识沉淀）
+【阶段B】development-superpowers → skill 本体 + Sandbox Test
+  ↓
+【阶段C】skill-vetter（有文件/网络操作时）
+  ↓
+【阶段D】质量门检查
+  ↓
+【阶段E】skill-productizer → README + first-success-path + examples
+  ↓
+【阶段F】repo-publisher（用户明确要发布时）
+  ↓
+【阶段G】Feedback Loop → feedback-log.md
+```
+
+## 重链（关键 skill）
+
+在轻链基础上，阶段 B 之后增加：
+- `skill-creator`：深度 benchmark / description 优化
+
+**何时走重链**：
+- 触发条件复杂，容易误触发
+- 质量要求高，需要 benchmark 对比
+- skill 面向广泛用户，需要深度打磨
+
+## 用户交互策略
+
+### 每个阶段结束时
+- 汇报当前阶段完成了什么
+- 说明下一阶段要做什么
+- 询问是否继续
+
+### 何时主动询问用户
+- 阶段 A.5：输入是经验型材料，需确认是否先沉知识页
+- 阶段 D：质量门打回时，说明具体原因
+- 阶段 F：发布前，确认 public/private 和平台
+- 任何高风险、不可逆动作前
+
+### 何时不打扰用户
+- 阶段内的执行细节
+- 文件创建、目录结构等纯操作类工作
+
+---
+
+详细路由规则见 `references/routing-rules.md`
+
+子 skill 调用说明见 `references/sub-skills-guide.md`
